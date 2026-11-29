@@ -15,6 +15,7 @@ import type { CartItem } from "@/context/CartContext";
 import type { BundleQuantity } from "@/entities/product/lib/bundle";
 import { trackEvent } from "@/shared/lib/analytics/track";
 import { generateArtEvent } from "@/shared/lib/analytics/events";
+import { WhatsAppButton } from "@/features/whatsapp-contact";
 import { CRAFTING_MESSAGES } from "../model/crafting-messages";
 import { orderPricing } from "../model/orderPricing";
 import { BundleOrderPanel } from "./BundleOrderPanel";
@@ -204,6 +205,13 @@ export function IAGeneratingStep({
   const pricing = orderPricing(offer, wantsMore ? quantity : 1);
   const priceValue = pricing.listPrice;
   const money = pricing.money;
+
+  // El invitado no tiene el botón global de WhatsApp (solo con cuenta): aquí,
+  // con su retrato a la vista, se le da uno con su propio saludo.
+  const guestWhatsAppMessage =
+    isGuest && isRevealing
+      ? `Hola, acabo de crear el retrato de ${name || "mi mascota"} 🐾 y tengo una consulta`
+      : null;
 
   const savedArtHref = generationId
     ? `/user/generations/${generationId}`
@@ -503,6 +511,9 @@ export function IAGeneratingStep({
           </div>
         </Container>
       </section>
+      {guestWhatsAppMessage && (
+        <WhatsAppButton message={guestWhatsAppMessage} />
+      )}
     </main>
   );
 }

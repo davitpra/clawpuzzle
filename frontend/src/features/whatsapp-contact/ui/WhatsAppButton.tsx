@@ -6,20 +6,28 @@ import { BRAND } from "@/shared/config/navigation";
 import { WhatsAppIcon } from "@/shared/ui/SocialIcons";
 
 /**
- * Botón flotante de contacto por WhatsApp. Solo para clientes con cuenta
- * (`isAuthenticated` ya excluye a los invitados) y nunca en el panel de admin.
+ * Botón flotante de contacto por WhatsApp, nunca en el panel de admin.
+ *
+ * Sin `message` es el global del layout: solo para clientes con cuenta
+ * (`isAuthenticated` ya excluye a los invitados) y con un saludo genérico.
+ * Con `message` lo pinta una página concreta con su propio texto (la de
+ * resultado se lo da al invitado) y se muestra a quien sea: la página decide.
  */
-export function WhatsAppButton() {
+export function WhatsAppButton({
+  message: customMessage,
+}: { message?: string } = {}) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const pathname = usePathname();
 
-  if (isLoading || !isAuthenticated) return null;
   if (pathname?.startsWith("/admin")) return null;
+  if (!customMessage && (isLoading || !isAuthenticated)) return null;
 
   const name = user?.fullName?.trim();
-  const message = name
-    ? `Hola, soy ${name}. Disculpa, tengo una consulta`
-    : "Hola. Disculpa, tengo una consulta";
+  const message =
+    customMessage ??
+    (name
+      ? `Hola, soy ${name}. Disculpa, tengo una consulta`
+      : "Hola. Disculpa, tengo una consulta");
   const href = `https://wa.me/${BRAND.whatsappNumber}?text=${encodeURIComponent(message)}`;
 
   // Mientras la barra fija de "Crear mi rompecabezas" está visible,
