@@ -64,15 +64,17 @@ export function BundlePricing({
               >
                 {selected && <span className="size-2.5 rounded-full bg-text-main" />}
               </span>
-              <span className="flex-1 text-base text-text-main">
-                {quantity} rompecabezas
-              </span>
-              {quantity > 1 && (
-                <span className="text-sm text-text-muted">
-                  {formatMoney(price.unitPrice)} c/u
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="whitespace-nowrap text-base text-text-main">
+                  {quantity} rompecabezas
                 </span>
-              )}
-              <span className="font-display text-lg font-black text-text-main">
+                {quantity > 1 && (
+                  <span className="whitespace-nowrap text-sm text-text-muted">
+                    {formatMoney(price.unitPrice)} c/u
+                  </span>
+                )}
+              </span>
+              <span className="whitespace-nowrap font-display text-lg font-black text-text-main">
                 {formatMoney(price.total)}
               </span>
             </button>
