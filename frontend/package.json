@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsbuildinfo",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "icons:subset": "node scripts/material-symbols.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

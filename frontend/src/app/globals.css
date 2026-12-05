@@ -1,30 +1,14 @@
 @import "tailwindcss";
 
-/* Material Symbols: declaramos la hoja de Google aquí en vez de cargarla con un
-   <link>. Su regla `.material-symbols-outlined` viene sin capa, y el CSS sin
-   capa gana siempre sobre `@layer utilities` — por eso `text-[64px]` sobre un
-   icono no hacía nada y quedaba pegado a los 24px del default. Al declarar la
-   clase dentro de `@layer base`, las utilidades de Tailwind (`text-*`,
-   `leading-*`) vuelven a ganar y 24px sigue siendo el default sin tamaño.
-   El .woff2 se sirve desde gstatic; si algún día cambia la versión (v361),
-   volver a pedir el CSS a fonts.googleapis.com y actualizar la URL, y de paso
-   el `rel="preload"` que la acompaña en layout.tsx.
-   `font-display: block` (no `swap`): mientras la fuente viaja, el navegador
-   pinta el texto invisible en vez de mostrar la ligadura literal — con `swap`
-   se veían las palabras "palette", "search" o "shopping_cart" dentro de los
-   botones hasta que llegaba el archivo, y luego saltaban a glifos. */
-@font-face {
-  font-family: "Material Symbols Outlined";
-  font-style: normal;
-  font-weight: 100 700;
-  font-display: block;
-  src: url(https://fonts.gstatic.com/s/materialsymbolsoutlined/v361/kJEPBvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzBwG-RpA6RzaxHMPdY40KH8nGzv3fzfVJO1Q.woff2)
-    format("woff2");
-}
-
+/* Material Symbols: la fuente es un subconjunto con solo los iconos del código
+   (`npm run icons:subset`) que carga next/font/local en layout.tsx y expone en
+   --font-material-symbols. Un icono nuevo sale como hueco hasta regenerarla.
+   La clase va dentro de `@layer base` para que las utilidades de Tailwind
+   (`text-*`, `leading-*`) le ganen: sin capa ganaba siempre a
+   `@layer utilities` y `text-[64px]` sobre un icono no hacía nada. */
 @layer base {
   .material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
+    font-family: var(--font-material-symbols);
     font-weight: normal;
     font-style: normal;
     font-size: 24px;

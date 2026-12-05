@@ -35,7 +35,7 @@ Se usan los modificadores de opacidad de Tailwind (`/`) para variantes:
 | ----------------------------- | --------------- | --------------------------- | ------------------ |
 | **Epilogue**                  | Headings, brand | `font-display`              | 400, 500, 700, 900 |
 | **Lato**                      | Cuerpo, UI      | `font-body`                 | 300, 400, 700, 900 |
-| **Material Symbols Outlined** | Iconos          | `material-symbols-outlined` | Variable           |
+| **Material Symbols Outlined** | Iconos          | `material-symbols-outlined` | 100–700, relleno 0–1 |
 
 ### Jerarquía
 
@@ -115,6 +115,19 @@ Imagen: overflow-hidden + group-hover:scale-110 duration-500
 ```
 
 Tamaños: 16px (inline pequeño), 18px (con texto), 20px (estándar UI), 24px (standalone).
+
+**Icono nuevo → `npm run icons:subset`.** La fuente no es la completa de Google
+(~1,1 MB, ~3.800 iconos) sino un subconjunto con solo los iconos que aparecen en
+`src/` (~35 KB), guardado en `src/app/fonts/` y cargado con `next/font/local`.
+Un icono que no esté en el subconjunto sale como un hueco. El script detecta
+también los nombres que llegan por props o datos (`icon: "pets"`,
+`{open ? "close" : "menu"}`), y `src/app/fonts/materialSymbols.test.ts` falla
+en CI si falta alguno. Commitea el `.woff2` y la lista regenerados.
+
+Ejes disponibles: grosor 100–700 (`font-bold` funciona) y relleno 0–1
+(`style={{ fontVariationSettings: "'FILL' 1" }}`). El tamaño óptico (24) y el
+grado (0) están fijos; para cambiarlos, edita `AXES` en
+`scripts/material-symbols.mjs` y regenera.
 
 **Lucide React** está instalado como dependencia secundaria.
 

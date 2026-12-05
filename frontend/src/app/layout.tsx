@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Epilogue, Lato } from "next/font/google";
-import { preload } from "react-dom";
+import localFont from "next/font/local";
 import "./globals.css";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { CartProvider } from "@/context/CartContext";
@@ -28,10 +28,19 @@ const lato = Lato({
   weight: ["400", "700", "900"],
 });
 
-/** Misma URL que el @font-face de globals.css: si no coinciden, el navegador
- *  se descarga el archivo dos veces. */
-const MATERIAL_SYMBOLS_WOFF2 =
-  "https://fonts.gstatic.com/s/materialsymbolsoutlined/v361/kJEPBvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzBwG-RpA6RzaxHMPdY40KH8nGzv3fzfVJO1Q.woff2";
+// Material Symbols: solo los iconos que usa el código (~35 KB en vez de la
+// fuente completa de ~1,1 MB), generado con `npm run icons:subset`. next/font
+// lo sirve desde nuestro dominio con hash y lo precarga, así que no hace falta
+// conectar a gstatic. `display: block`: mientras llega, el icono queda
+// invisible en vez de mostrar la ligadura en crudo ("palette", "search"…).
+// Sin fuente de respaldo métrica: no hay fuente de sistema que imite iconos.
+const materialSymbols = localFont({
+  src: "./fonts/material-symbols-outlined.woff2",
+  variable: "--font-material-symbols",
+  weight: "100 700",
+  display: "block",
+  adjustFontFallback: false,
+});
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
@@ -51,17 +60,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Sin este preload el navegador no descubre la fuente de iconos hasta
-  // terminar de parsear el CSS, y los huecos de los iconos se quedan vacíos un
-  // buen rato (con font-display: swap se veían las ligaduras en crudo:
-  // "palette", "search", "shopping_cart"). Vía react-dom en vez de un <link>
-  // en el JSX porque React hoistea ambos y acabábamos con la etiqueta repetida.
-  preload(MATERIAL_SYMBOLS_WOFF2, {
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  });
-
   return (
     // Las clases `.variable` van en <html>, no en <body>: `--font-display` y
     // `--font-body` se declaran en :root (@theme de globals.css) y un var()
@@ -70,18 +68,8 @@ export default function RootLayout({
     // variable quedaba inválida y toda la web caía al sans del sistema.
     <html
       lang="es"
-      className={`light ${epilogue.variable} ${lato.variable}`}
+      className={`light ${epilogue.variable} ${lato.variable} ${materialSymbols.variable}`}
     >
-      <head>
-        {/* El .woff2 de Material Symbols se sirve desde gstatic
-            (@font-face en globals.css). Epilogue y Lato los self-hostea
-            next/font, por eso ya no hace falta preconnect a googleapis. */}
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-      </head>
       <body className="antialiased bg-background-light dark:bg-background-dark text-text-main font-body">
         <GoogleOAuthProvider
           clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""}

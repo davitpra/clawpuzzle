@@ -224,7 +224,12 @@ TypeScript path alias configured: `@/*` maps to `./src/*`
 
 - Custom Tailwind configuration with brand colors
 - Font variables: `--font-epilogue` (headings), `--font-lato` (body)
-- Material Symbols Outlined icon font loaded globally
+- Material Symbols Outlined loaded globally as a **subset** of only the icons
+  used in `src/` (`src/app/fonts/`, via `next/font/local`, ~35 KB instead of
+  ~1.1 MB). **After using a new icon, run `npm run icons:subset`** and commit
+  the regenerated font and list; otherwise the icon renders as a blank and
+  `src/app/fonts/materialSymbols.test.ts` fails. See `./docs/DESIGN.md`
+  (Iconografía)
 - Light/dark mode support via Tailwind CSS classes
 - For more details read `./docs/DESIGN.md`
 
