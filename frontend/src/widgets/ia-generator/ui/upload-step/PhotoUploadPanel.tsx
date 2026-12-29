@@ -1,11 +1,7 @@
 "use client";
 
+import { PHOTO_ACCEPT } from "@/shared/lib/photo-files";
 import { MAX_PHOTOS } from "./types";
-
-// Formatos que el backend acepta. Listarlos (en vez de `image/*`) hace que iOS
-// convierta las fotos HEIC a JPEG al elegirlas desde la galería.
-const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
-
 
 // Calidad esperada según la cantidad de fotos (no analiza las fotos en sí).
 function qualityOf(count: number) {
@@ -16,6 +12,8 @@ function qualityOf(count: number) {
 
 interface PhotoUploadPanelProps {
   previews: string[];
+  /** Aviso si se descartó algún archivo que no es una foto válida. */
+  photoError: string | null;
   isDragging: boolean;
   existingPhotos: string[];
   onDrop: (e: React.DragEvent) => void;
@@ -43,6 +41,7 @@ type Thumb =
  */
 export function PhotoUploadPanel({
   previews,
+  photoError,
   isDragging,
   existingPhotos,
   onDrop,
@@ -126,7 +125,7 @@ export function PhotoUploadPanel({
       <input
         id="pet-photos-input"
         type="file"
-        accept={ACCEPTED_TYPES}
+        accept={PHOTO_ACCEPT}
         multiple
         disabled={atMax}
         aria-label="Subir fotos de tu mascota"
@@ -224,6 +223,15 @@ export function PhotoUploadPanel({
           );
         })}
       </div>
+
+      {photoError && (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+        >
+          {photoError}
+        </p>
+      )}
 
       <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs text-slate-500">
         <span

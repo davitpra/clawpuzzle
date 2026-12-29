@@ -5,6 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/shared/ui/Card";
 import { cloudinaryThumb } from "@/shared/lib/cloudinary";
+import {
+  INVALID_PHOTO_MESSAGE,
+  PHOTO_ACCEPT,
+  isAcceptedPhoto,
+} from "@/shared/lib/photo-files";
 import { useAuthFetch } from "@/hooks/useAuthFetch";
 import type {
   ApiEnvelope,
@@ -64,6 +69,10 @@ export function PetDetail({ petId }: Props) {
   }, [get, petId]);
 
   async function handleUploadPhoto(file: File) {
+    if (!isAcceptedPhoto(file)) {
+      setUploadError(INVALID_PHOTO_MESSAGE);
+      return;
+    }
     setUploading(true);
     setUploadError(null);
     try {
@@ -260,7 +269,7 @@ export function PetDetail({ petId }: Props) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={PHOTO_ACCEPT}
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];

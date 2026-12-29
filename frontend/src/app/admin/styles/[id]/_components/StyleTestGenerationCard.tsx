@@ -22,6 +22,7 @@ import {
   ColorPicker,
   Popover,
 } from "@shopify/polaris";
+import { PHOTO_ACCEPT } from "@/shared/lib/photo-files";
 import { DeleteIcon, PlusIcon } from "@shopify/polaris-icons";
 import type { AdminStyle, AdminPet, AdminFormat } from "@/entities/admin/api";
 import { hexToHsb, hsbToHex, type HsbColor } from "@/lib/colorUtils";
@@ -337,7 +338,7 @@ export function StyleTestGenerationCard({
           <input
             ref={petPhotoInputRef}
             type="file"
-            accept="image/*"
+            accept={PHOTO_ACCEPT}
             hidden
             onChange={onUploadPetPhoto}
           />

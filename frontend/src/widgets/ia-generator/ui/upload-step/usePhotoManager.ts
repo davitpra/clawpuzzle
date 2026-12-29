@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { isAcceptedPhoto, rejectedPhotosMessage } from "@/shared/lib/photo-files";
 import { MAX_PHOTOS } from "./types";
 
 /**
@@ -17,6 +18,7 @@ export function usePhotoManager(
   maxPhotos: number = MAX_PHOTOS,
 ) {
   const [isDragging, setIsDragging] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Previsualizaciones derivadas de los archivos; se revocan al cambiar.
   const previews = useMemo(
@@ -29,7 +31,8 @@ export function usePhotoManager(
 
   const addPhotos = useCallback(
     (incoming: File[]) => {
-      const images = incoming.filter((f) => f.type.startsWith("image/"));
+      const images = incoming.filter(isAcceptedPhoto);
+      setPhotoError(rejectedPhotosMessage(incoming.length - images.length));
       onPhotosChange([...photos, ...images].slice(0, Math.max(0, maxPhotos)));
     },
     [photos, onPhotosChange, maxPhotos],
@@ -66,6 +69,7 @@ export function usePhotoManager(
 
   const removePhoto = useCallback(
     (index: number) => {
+      setPhotoError(null);
       onPhotosChange(photos.filter((_, i) => i !== index));
     },
     [photos, onPhotosChange],
@@ -84,6 +88,7 @@ export function usePhotoManager(
 
   return {
     previews,
+    photoError,
     isDragging,
     handleDrop,
     handleDragOver,

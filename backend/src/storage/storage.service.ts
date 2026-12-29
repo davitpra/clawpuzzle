@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
+import { describeFile } from '../common/utils/photo-file.util';
 
 @Injectable()
 export class StorageService {
@@ -34,7 +35,18 @@ export class StorageService {
         },
         (error, result) => {
           if (error) {
-            this.logger.error(`Failed to upload file: ${key}`, error.message);
+            this.logger.error(
+              `Failed to upload file: ${key} (${error.http_code} ${error.message}) ${describeFile(buffer, contentType)}`,
+            );
+            // Un 400 es Cloudinary rechazando el archivo (corrupto, formato no
+            // soportado, demasiado grande): no es un fallo del servidor.
+            if (error.http_code === 400) {
+              return reject(
+                new BadRequestException(
+                  'No pudimos procesar esa imagen. Prueba con otra.',
+                ),
+              );
+            }
             return reject(new Error(error.message));
           }
           this.logger.log(`File uploaded: ${key}`);
