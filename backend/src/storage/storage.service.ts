@@ -15,10 +15,12 @@ export class StorageService {
     });
   }
 
+  /** `fileName`: nombre original, para que el error diga qué archivo falló. */
   async upload(
     key: string,
     buffer: Buffer,
     contentType: string,
+    fileName?: string,
   ): Promise<string> {
     // En dynamic folder mode las barras del public_id no crean carpetas en
     // la Media Library; la carpeta visible va aparte en asset_folder.
@@ -41,9 +43,12 @@ export class StorageService {
             // Un 400 es Cloudinary rechazando el archivo (corrupto, formato no
             // soportado, demasiado grande): no es un fallo del servidor.
             if (error.http_code === 400) {
+              const subject = fileName ? `«${fileName}»` : 'esa imagen';
               return reject(
                 new BadRequestException(
-                  'No pudimos procesar esa imagen. Prueba con otra.',
+                  /file size too large/i.test(error.message)
+                    ? `${fileName ? subject : 'Esa imagen'} es demasiado grande para subirla. Prueba con una más ligera.`
+                    : `No pudimos procesar ${subject}. Prueba con otra foto.`,
                 ),
               );
             }

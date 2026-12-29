@@ -12,8 +12,8 @@ function qualityOf(count: number) {
 
 interface PhotoUploadPanelProps {
   previews: string[];
-  /** Aviso si se descartó algún archivo que no es una foto válida. */
-  photoError: string | null;
+  /** Un aviso por cada archivo descartado, con su motivo. */
+  photoErrors: string[];
   isDragging: boolean;
   existingPhotos: string[];
   onDrop: (e: React.DragEvent) => void;
@@ -41,7 +41,7 @@ type Thumb =
  */
 export function PhotoUploadPanel({
   previews,
-  photoError,
+  photoErrors,
   isDragging,
   existingPhotos,
   onDrop,
@@ -224,13 +224,15 @@ export function PhotoUploadPanel({
         })}
       </div>
 
-      {photoError && (
-        <p
+      {photoErrors.length > 0 && (
+        <ul
           role="alert"
-          className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+          className="mt-3 space-y-1 break-words rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
         >
-          {photoError}
-        </p>
+          {photoErrors.map((reason, i) => (
+            <li key={i}>{reason}</li>
+          ))}
+        </ul>
       )}
 
       <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs text-slate-500">

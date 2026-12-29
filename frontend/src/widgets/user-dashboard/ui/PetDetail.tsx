@@ -5,11 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/shared/ui/Card";
 import { cloudinaryThumb } from "@/shared/lib/cloudinary";
-import {
-  INVALID_PHOTO_MESSAGE,
-  PHOTO_ACCEPT,
-  isAcceptedPhoto,
-} from "@/shared/lib/photo-files";
+import { PHOTO_ACCEPT, photoRejection } from "@/shared/lib/photo-files";
 import { useAuthFetch } from "@/hooks/useAuthFetch";
 import type {
   ApiEnvelope,
@@ -69,8 +65,9 @@ export function PetDetail({ petId }: Props) {
   }, [get, petId]);
 
   async function handleUploadPhoto(file: File) {
-    if (!isAcceptedPhoto(file)) {
-      setUploadError(INVALID_PHOTO_MESSAGE);
+    const rejection = photoRejection(file);
+    if (rejection) {
+      setUploadError(rejection);
       return;
     }
     setUploading(true);
@@ -279,7 +276,7 @@ export function PetDetail({ petId }: Props) {
         />
 
         {uploadError && (
-          <p className="mt-3 shrink-0 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p className="mt-3 shrink-0 break-words rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
             {uploadError}
           </p>
         )}

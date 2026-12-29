@@ -25,8 +25,8 @@ describe('StorageService.upload', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  const upload = () =>
-    service.upload('pets/a', Buffer.from('<svg'), 'image/svg+xml');
+  const upload = (fileName?: string) =>
+    service.upload('pets/a', Buffer.from('<svg'), 'image/svg+xml', fileName);
 
   it('devuelve la URL cuando la subida funciona', async () => {
     respond(undefined, { secure_url: 'https://x/a.jpg' });
@@ -38,6 +38,20 @@ describe('StorageService.upload', () => {
     await expect(upload()).rejects.toThrow(BadRequestException);
     expect(logError).toHaveBeenCalledWith(
       expect.stringContaining('head=3c737667'),
+    );
+  });
+
+  it('dice qué archivo falló y si es por tamaño', async () => {
+    respond({ http_code: 400, message: 'Invalid image file' });
+    await expect(upload('luna.jpg')).rejects.toThrow(
+      'No pudimos procesar «luna.jpg». Prueba con otra foto.',
+    );
+    respond({
+      http_code: 400,
+      message: 'File size too large. Got 20000000. Maximum is 10485760.',
+    });
+    await expect(upload('luna.png')).rejects.toThrow(
+      '«luna.png» es demasiado grande para subirla. Prueba con una más ligera.',
     );
   });
 

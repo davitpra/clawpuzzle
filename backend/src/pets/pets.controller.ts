@@ -26,7 +26,10 @@ import { StorageService } from '../storage/storage.service';
 import { CreatePetDto } from './dto/create-pet.dto';
 import { UpdatePetDto } from './dto/update-pet.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { detectPhotoMime } from '../common/utils/photo-file.util';
+import {
+  detectPhotoMime,
+  uploadedFileName,
+} from '../common/utils/photo-file.util';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -144,13 +147,14 @@ export class PetsController {
     // Verifica propiedad y tope de fotos antes de subir a S3.
     await this.petsService.assertCanAddPhoto(petId, user.sub);
 
-    const contentType = await detectPhotoMime(file.buffer, file.mimetype);
+    const contentType = await detectPhotoMime(file);
 
     const key = `pets/${user.sub}/${petId}/${uuidv4()}`;
     const photoUrl = await this.storageService.upload(
       key,
       file.buffer,
       contentType,
+      uploadedFileName(file.originalname),
     );
 
     return this.petsService.addPhoto(

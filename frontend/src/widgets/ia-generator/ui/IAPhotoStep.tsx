@@ -97,7 +97,7 @@ export function IAPhotoStep({
 
   const {
     previews,
-    photoError,
+    photoErrors,
     isDragging,
     handleDrop,
     handleDragOver,
@@ -157,7 +157,7 @@ export function IAPhotoStep({
         <div className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-8 md:gap-12 items-stretch flex-1 min-h-0">
           <PhotoUploadPanel
             previews={previews}
-            photoError={photoError}
+            photoErrors={photoErrors}
             isDragging={isDragging}
             existingPhotos={existingPhotos.map((p) => p.photoUrl)}
             onDrop={handleDrop}
