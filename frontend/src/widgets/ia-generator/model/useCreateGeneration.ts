@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useAuthFetch } from "@/hooks/useAuthFetch";
 import { useGenerateImage, type GeneratePayload } from "@/hooks/useGenerateImage";
 import { useCredits } from "@/hooks/useCredits";
@@ -8,6 +8,12 @@ import { useCart } from "@/context/CartContext";
 import { normalizeTemplate } from "@/entities/product/lib/template";
 import type { SelectedProductInfo } from "./selectedProduct";
 import { isOutOfCreditsError } from "./outOfCredits";
+import {
+  finishPetSave,
+  newPetSaveProgress,
+  savePet,
+  type PetApi,
+} from "./savePet";
 import {
   primaryPhotoOf,
   type Pet,
@@ -54,7 +60,7 @@ const NO_PHOTO_ERROR = "Agrega una foto de tu mascota para continuar.";
  * Todas sus llamadas son autenticadas: no invocar `submit()` sin sesión.
  */
 export function useCreateGeneration() {
-  const { post, authFetchJSON } = useAuthFetch();
+  const { post, authFetchJSON, delete: del } = useAuthFetch();
   const { generate } = useGenerateImage();
   const { refresh: refreshCredits } = useCredits();
   const { addToCart } = useCart();
@@ -69,77 +75,36 @@ export function useCreateGeneration() {
     setOutOfCredits(false);
   }, []);
 
-  // Sube todas las fotos en orden. Con `firstIsPrimary` la primera queda como
-  // principal (isPrimary=true) y el resto como secundarias; sin él, todas son
-  // secundarias (la mascota ya tiene una principal guardada). Devuelve la
-  // primera foto subida.
-  const uploadPhotos = useCallback(
-    async (
-      petId: string,
-      photos: File[],
-      firstIsPrimary = true,
-    ): Promise<PetPhoto | null> => {
-      let primaryPhoto: PetPhoto | null = null;
-      for (let i = 0; i < photos.length; i++) {
+  // Sobrevive a los envíos fallidos para que reintentar no duplique nada.
+  const progress = useRef(newPetSaveProgress());
+
+  const petApi = useMemo<PetApi>(() => {
+    const patch = (endpoint: string, body: unknown) =>
+      authFetchJSON<{ data: Pet } | Pet>(endpoint, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    return {
+      createPet: async (payload) =>
+        unwrap(await post<{ data: Pet } | Pet>("/pets", payload)),
+      updatePet: async (petId, payload) =>
+        unwrap(await patch(`/pets/${petId}`, payload)),
+      uploadPhoto: async (petId, file, isPrimary) => {
         const formData = new FormData();
-        formData.append("photo", photos[i]);
-        const raw = await authFetchJSON<{ data: PetPhoto } | PetPhoto>(
-          `/pets/${petId}/photos?isPrimary=${firstIsPrimary && i === 0}`,
-          { method: "POST", body: formData },
+        formData.append("photo", file);
+        return unwrap(
+          await authFetchJSON<{ data: PetPhoto } | PetPhoto>(
+            `/pets/${petId}/photos?isPrimary=${isPrimary}`,
+            { method: "POST", body: formData },
+          ),
         );
-        const photo = unwrap(raw);
-        if (i === 0) primaryPhoto = photo;
-      }
-      return primaryPhoto;
-    },
-    [authFetchJSON],
-  );
-
-  // Crea o actualiza la mascota y devuelve la fila junto a la foto principal.
-  const savePet = useCallback(
-    async (
-      form: PetForm,
-      activePet: Pet | null,
-      photos: File[],
-    ): Promise<{ pet: Pet; petPhotoId: string | null }> => {
-      const payload = {
-        breed: form.breed.trim() || undefined,
-        age: form.age ? parseInt(form.age) : undefined,
-      };
-
-      if (activePet) {
-        const updated = unwrap(
-          await authFetchJSON<{ data: Pet } | Pet>(`/pets/${activePet.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          }),
-        );
-        // Las fotos guardadas van primero en la cuadrícula y la principal es
-        // una de ellas: las nuevas se suben como secundarias. Si ya no queda
-        // ninguna guardada, la primera nueva pasa a ser la principal. El
-        // backend topa en MAX_PET_PHOTOS = 4 (contando las guardadas).
-        const existingPrimary = primaryPhotoOf(activePet);
-        const newPhoto = photos.length > 0
-          ? await uploadPhotos(activePet.id, photos, !existingPrimary)
-          : null;
-        return {
-          pet: updated,
-          petPhotoId: existingPrimary?.id ?? newPhoto?.id ?? null,
-        };
-      }
-
-      const newPet = unwrap(
-        await post<{ data: Pet } | Pet>("/pets", {
-          name: form.name.trim(),
-          ...payload,
-        }),
-      );
-      const newPhoto = await uploadPhotos(newPet.id, photos);
-      return { pet: newPet, petPhotoId: newPhoto?.id ?? null };
-    },
-    [post, authFetchJSON, uploadPhotos],
-  );
+      },
+      deletePhoto: (petId, photoId) => del(`/pets/${petId}/photos/${photoId}`),
+      makePrimary: (petId, photoId) =>
+        patch(`/pets/${petId}/photos/${photoId}`, { is_primary: true }),
+    };
+  }, [authFetchJSON, post, del]);
 
   const submit = useCallback(
     async (input: CreateGenerationInput): Promise<CreateGenerationResult> => {
@@ -164,7 +129,11 @@ export function useCreateGeneration() {
           throw new Error(NO_PHOTO_ERROR);
         }
 
-        const { pet, petPhotoId } = await savePet(form, activePet, photos);
+        const { pet, petPhotoId } = await savePet(petApi, progress.current, {
+          form,
+          activePet,
+          photos,
+        });
         // `petPhotoId` es obligatorio en el DTO del backend (@IsUUID), así que sin
         // él la petición sería un 400 sin mensaje útil.
         if (!petPhotoId) throw new Error(NO_PHOTO_ERROR);
@@ -184,6 +153,7 @@ export function useCreateGeneration() {
         };
 
         const generation = await generate(payload);
+        finishPetSave(progress.current, pet.id);
 
         // La generación consumió 1 crédito: refrescamos el saldo del badge.
         void refreshCredits();
@@ -224,7 +194,7 @@ export function useCreateGeneration() {
         setSubmitting(false);
       }
     },
-    [savePet, generate, refreshCredits, addToCart],
+    [petApi, generate, refreshCredits, addToCart],
   );
 
   return { submit, submitting, error, outOfCredits, reset };
